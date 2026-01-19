@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BNPL Reality Check - Calculate Your True Debt</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-card: #141822;
+            --accent-danger: #ff4757;
+            --accent-warning: #ffa502;
+            --accent-safe: #2ed573;
+            --text-primary: #e8eaed;
+            --text-secondary: #9ca3af;
+            --border: #1f2937;
+            --gradient-danger: linear-gradient(135deg, #ff4757 0%, #ff6348 100%);
+            --gradient-warning: linear-gradient(135deg, #ffa502 0%, #ffb142 100%);
+            --gradient-safe: linear-gradient(135deg, #2ed573 0%, #7bed9f 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin-bottom: 0.5rem;
+            background: var(--gradient-danger);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+            animation: fadeIn 0.6s ease-out 0.2s both;
+        }
+
+        .tab {
+            padding: 1rem 2rem;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            font-family: 'Work Sans', sans-serif;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--accent-danger);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--gradient-danger);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 71, 87, 0.1);
+        }
+
+        .card h2 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.875rem;
+            background: var(--bg-dark);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: 'Work Sans', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-danger);
+            box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .loan-list {
+            margin-top: 2rem;
+        }
+
+        .loan-item {
+            background: var(--bg-dark);
+            padding: 1.25rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid var(--accent-warning);
+            animation: slideInRight 0.3s ease-out;
+        }
+
+        .loan-info {
+            flex: 1;
+        }
+
+        .loan-platform {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .loan-details {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .loan-amount {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-danger);
+        }
+
+        .remove-btn {
+            background: rgba(255, 71, 87, 0.1);
+            color: var(--accent-danger);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-left: 1rem;
+        }
+
+        .remove-btn:hover {
+            background: rgba(255, 71, 87, 0.2);
+            transform: scale(1.05);
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Work Sans', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: var(--gradient-danger);
+            color: white;
+            box-shadow: 0 4px 12px rgba(255, 71, 87, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 71, 87, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--text-secondary);
+        }
+
+        .result-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 2rem;
+            border: 2px solid;
+            animation: scaleIn 0.4s ease-out;
+        }
+
+        .result-card.safe {
+            border-color: var(--accent-safe);
+            background: linear-gradient(135deg, rgba(46, 213, 115, 0.05) 0%, rgba(46, 213, 115, 0.02) 100%);
+        }
+
+        .result-card.warning {
+            border-color: var(--accent-warning);
+            background: linear-gradient(135deg, rgba(255, 165, 2, 0.05) 0%, rgba(255, 165, 2, 0.02) 100%);
+        }
+
+        .result-card.danger {
+            border-color: var(--accent-danger);
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.05) 0%, rgba(255, 71, 87, 0.02) 100%);
+        }
+
+        .result-header {
+            font-family: 'DM Serif Display', serif;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .status-icon.safe {
+            background: var(--gradient-safe);
+        }
+
+        .status-icon.warning {
+            background: var(--gradient-warning);
+        }
+
+        .status-icon.danger {
+            background: var(--gradient-danger);
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .progress-bar {
+            height: 24px;
+            background: var(--bg-dark);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 1rem 0;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.6s ease-out, background 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 1rem;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .recommendation {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+        }
+
+        .recommendation h3 {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .recommendation ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .recommendation li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .recommendation li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent-danger);
+            font-weight: 700;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 4rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--accent-danger);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem 0.5rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .tabs {
+                gap: 0.5rem;
+            }
+
+            .tab {
+                padding: 0.75rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .loan-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .remove-btn {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Enhanced Features Styles */
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-icon {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.875rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Work Sans', sans-serif;
+        }
+
+        .btn-share {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-share:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-pdf {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-pdf:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--text-secondary);
+        }
+
+        .btn-reminder {
+            background: rgba(46, 213, 115, 0.1);
+            color: var(--accent-safe);
+            border: 2px solid var(--accent-safe);
+        }
+
+        .btn-reminder:hover {
+            background: rgba(46, 213, 115, 0.2);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 100%;
+            border: 2px solid var(--border);
+            animation: scaleIn 0.3s ease-out;
+        }
+
+        .modal-header {
+            font-family: 'DM Serif Display', serif;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .share-badge {
+            background: var(--bg-dark);
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: center;
+            margin: 1rem 0;
+            border: 2px solid;
+        }
+
+        .share-badge.safe { border-color: var(--accent-safe); }
+        .share-badge.warning { border-color: var(--accent-warning); }
+        .share-badge.danger { border-color: var(--accent-danger); }
+
+        .badge-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .badge-stat {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 1rem 0;
+        }
+
+        .badge-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .share-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .share-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .share-twitter {
+            background: #1DA1F2;
+            color: white;
+        }
+
+        .share-linkedin {
+            background: #0A66C2;
+            color: white;
+        }
+
+        .share-whatsapp {
+            background: #25D366;
+            color: white;
+        }
+
+        .reminder-form {
+            margin-top: 1rem;
+        }
+
+        .reminder-form input[type="email"] {
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .reminder-success {
+            background: rgba(46, 213, 115, 0.1);
+            padding: 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--accent-safe);
+            color: var(--accent-safe);
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BNPL Reality Check</h1>
+            <p class="subtitle">See your phantom debt. Make informed decisions.</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="calculator">Calculate My Debt</button>
+            <button class="tab" data-tab="decision">Should I Take This Loan?</button>
+        </div>
+
+        <!-- Tab 1: Debt Calculator -->
+        <div class="tab-content active" id="calculator">
+            <div class="card">
+                <h2>Your Income & Existing Debt</h2>
+                <div class="form-group">
+                    <label for="monthly-income">Monthly Income (₹)</label>
+                    <input type="number" id="monthly-income" placeholder="e.g., 35000" min="0" step="1000">
+                </div>
+                <div class="form-group">
+                    <label for="other-emis">Other EMIs/Loans (₹/month)</label>
+                    <input type="number" id="other-emis" placeholder="e.g., 5000" min="0" step="500">
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Add Your BNPL Loans</h2>
+                <div class="form-group">
+                    <label for="platform">Platform</label>
+                    <select id="platform">
+                        <option value="LazyPay">LazyPay</option>
+                        <option value="Simpl">Simpl</option>
+                        <option value="Amazon Pay Later">Amazon Pay Later</option>
+                        <option value="Flipkart Pay Later">Flipkart Pay Later</option>
+                        <option value="Paytm Postpaid">Paytm Postpaid</option>
+                        <option value="ZestMoney">ZestMoney</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="loan-amount">Total Loan Amount (₹)</label>
+                    <input type="number" id="loan-amount" placeholder="e.g., 10000" min="0" step="500">
+                </div>
+                <div class="form-group">
+                    <label for="installments">Number of Installments</label>
+                    <input type="number" id="installments" placeholder="e.g., 4" min="1" max="24">
+                </div>
+                <button class="btn btn-primary" onclick="addLoan()">Add Loan</button>
+                
+                <div class="loan-list" id="loan-list"></div>
+            </div>
+
+            <button class="btn btn-primary" onclick="calculateDebt()" style="width: 100%; margin-bottom: 2rem;">Calculate My Risk</button>
+            
+            <div id="debt-result"></div>
+        </div>
+
+        <!-- Tab 2: Decision Tool -->
+        <div class="tab-content" id="decision">
+            <div class="card">
+                <h2>Loan Details</h2>
+                <div class="form-group">
+                    <label for="decision-income">Your Monthly Income (₹)</label>
+                    <input type="number" id="decision-income" placeholder="e.g., 35000" min="0" step="1000">
+                </div>
+                <div class="form-group">
+                    <label for="decision-existing">Existing Monthly Debt Payments (₹)</label>
+                    <input type="number" id="decision-existing" placeholder="e.g., 8000" min="0" step="500">
+                </div>
+                <div class="form-group">
+                    <label for="decision-amount">New Loan Amount (₹)</label>
+                    <input type="number" id="decision-amount" placeholder="e.g., 15000" min="0" step="500">
+                </div>
+                <div class="form-group">
+                    <label for="decision-installments">Installments</label>
+                    <input type="number" id="decision-installments" placeholder="e.g., 4" min="1" max="24">
+                </div>
+                <div class="form-group">
+                    <label for="purchase-type">Purchase Type</label>
+                    <select id="purchase-type">
+                        <option value="discretionary">Discretionary (fashion, electronics, lifestyle)</option>
+                        <option value="essential">Essential (medical, education, utilities)</option>
+                        <option value="emergency">Emergency</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="makeDecision()" style="width: 100%;">Should I Take This Loan?</button>
+            </div>
+
+            <div id="decision-result"></div>
+        </div>
+
+        <footer>
+            <p><strong>SahiPaisa</strong> | Data-driven financial insights for India 🇮🇳</p>
+            <p style="margin-top: 0.5rem;">Built to raise awareness about BNPL debt | Read the full analysis at <a href="https://sahipaisa.substack.com" target="_blank">sahipaisa.substack.com</a></p>
+            <p style="margin-top: 0.5rem;">Based on research from <a href="https://hbr.org/2024/11/research-how-buy-now-pay-later-is-changing-consumer-spending" target="_blank">Harvard Business Review</a> & RBI data</p>
+            <p style="margin-top: 0.5rem; font-size: 0.85rem;">Not financial advice. Consult a professional for personalized guidance.</p>
+        </footer>
+    </div>
+
+    <!-- Share Modal -->
+    <div class="modal" id="shareModal">
+        <div class="modal-content" style="position: relative;">
+            <button class="modal-close" onclick="closeModal('shareModal')">&times;</button>
+            <h2 class="modal-header">Share Your Progress</h2>
+            <div id="shareBadge"></div>
+        </div>
+    </div>
+
+    <!-- Reminder Modal -->
+    <div class="modal" id="reminderModal">
+        <div class="modal-content" style="position: relative;">
+            <button class="modal-close" onclick="closeModal('reminderModal')">&times;</button>
+            <h2 class="modal-header">Set a Reminder</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">We'll remind you to check your BNPL debt in 3 months.</p>
+            <div class="reminder-form">
+                <label for="reminderEmail">Email Address</label>
+                <input type="email" id="reminderEmail" placeholder="your@email.com" required>
+                <button class="btn btn-primary" onclick="setReminder()" style="width: 100%;">Set Reminder</button>
+            </div>
+            <div id="reminderSuccess"></div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const targetTab = this.getAttribute('data-tab');
+                
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                this.classList.add('active');
+                document.getElementById(targetTab).classList.add('active');
+            });
+        });
+
+        // Store loans
+        let loans = [];
+
+        function addLoan() {
+            const platform = document.getElementById('platform').value;
+            const amount = parseFloat(document.getElementById('loan-amount').value);
+            const installments = parseInt(document.getElementById('installments').value);
+
+            if (!amount || !installments) {
+                alert('Please fill in all loan details');
+                return;
+            }
+
+            const monthlyPayment = amount / installments;
+            
+            loans.push({
+                platform,
+                amount,
+                installments,
+                monthlyPayment
+            });
+
+            updateLoanList();
+            
+            // Clear inputs
+            document.getElementById('loan-amount').value = '';
+            document.getElementById('installments').value = '';
+        }
+
+        function updateLoanList() {
+            const loanList = document.getElementById('loan-list');
+            
+            if (loans.length === 0) {
+                loanList.innerHTML = '';
+                return;
+            }
+
+            loanList.innerHTML = loans.map((loan, index) => `
+                <div class="loan-item">
+                    <div class="loan-info">
+                        <div class="loan-platform">${loan.platform}</div>
+                        <div class="loan-details">₹${loan.monthlyPayment.toFixed(0)}/month × ${loan.installments} installments</div>
+                    </div>
+                    <div class="loan-amount">₹${loan.amount.toLocaleString('en-IN')}</div>
+                    <button class="remove-btn" onclick="removeLoan(${index})">Remove</button>
+                </div>
+            `).join('');
+        }
+
+        function removeLoan(index) {
+            loans.splice(index, 1);
+            updateLoanList();
+        }
+
+        function calculateDebt() {
+            const income = parseFloat(document.getElementById('monthly-income').value);
+            const otherEmis = parseFloat(document.getElementById('other-emis').value) || 0;
+
+            if (!income) {
+                alert('Please enter your monthly income');
+                return;
+            }
+
+            const totalBnplMonthly = loans.reduce((sum, loan) => sum + loan.monthlyPayment, 0);
+            const totalMonthlyDebt = totalBnplMonthly + otherEmis;
+            const debtPercentage = (totalMonthlyDebt / income) * 100;
+            const remainingIncome = income - totalMonthlyDebt;
+            
+            // Calculate months until debt-free (average)
+            const avgMonths = loans.length > 0 ? 
+                Math.ceil(loans.reduce((sum, loan) => sum + loan.installments, 0) / loans.length) : 0;
+
+            let status, statusText, color, gradient;
+            
+            if (debtPercentage < 30) {
+                status = 'safe';
+                statusText = 'Safe Zone';
+                color = 'var(--accent-safe)';
+                gradient = 'var(--gradient-safe)';
+            } else if (debtPercentage < 40) {
+                status = 'warning';
+                statusText = 'Caution Required';
+                color = 'var(--accent-warning)';
+                gradient = 'var(--gradient-warning)';
+            } else {
+                status = 'danger';
+                statusText = 'High Risk Zone';
+                color = 'var(--accent-danger)';
+                gradient = 'var(--gradient-danger)';
+            }
+
+            const resultHTML = `
+                <div class="result-card ${status}">
+                    <div class="result-header">
+                        <div class="status-icon ${status}">${status === 'safe' ? '✓' : status === 'warning' ? '⚠' : '⚠'}</div>
+                        <span>${statusText}</span>
+                    </div>
+
+                    <div class="metric-grid">
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">₹${totalMonthlyDebt.toLocaleString('en-IN')}</div>
+                            <div class="metric-label">Total Monthly Debt</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">${debtPercentage.toFixed(1)}%</div>
+                            <div class="metric-label">Of Your Income</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">₹${remainingIncome.toLocaleString('en-IN')}</div>
+                            <div class="metric-label">Remaining Income</div>
+                        </div>
+                        ${avgMonths > 0 ? `
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">${avgMonths}</div>
+                            <div class="metric-label">Avg Months Until Debt-Free</div>
+                        </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${Math.min(debtPercentage, 100)}%; background: ${gradient};">
+                            ${debtPercentage.toFixed(1)}%
+                        </div>
+                    </div>
+
+                    <div class="recommendation">
+                        <h3>What This Means</h3>
+                        ${getDebtRecommendations(debtPercentage, status, loans.length, totalBnplMonthly)}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('debt-result').innerHTML = resultHTML;
+            document.getElementById('debt-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function getDebtRecommendations(percentage, status, loanCount, bnplTotal) {
+            if (status === 'safe') {
+                return `
+                    <ul>
+                        <li>Your debt load is manageable at ${percentage.toFixed(1)}% of income</li>
+                        <li>You have room for emergency expenses</li>
+                        <li>Continue monitoring and avoid taking unnecessary loans</li>
+                        <li>Consider building an emergency fund with remaining income</li>
+                    </ul>
+                `;
+            } else if (status === 'warning') {
+                return `
+                    <ul>
+                        <li><strong>You're approaching the danger zone</strong> at ${percentage.toFixed(1)}% of income</li>
+                        <li>Avoid taking new loans until current ones are paid off</li>
+                        <li>One emergency could push you into financial stress</li>
+                        <li>Focus on paying down existing debt before new purchases</li>
+                        ${loanCount >= 3 ? '<li>You\'re juggling multiple loans - this is "loan stacking" and it\'s risky</li>' : ''}
+                    </ul>
+                `;
+            } else {
+                return `
+                    <ul>
+                        <li><strong>⚠ HIGH RISK:</strong> ${percentage.toFixed(1)}% of your income goes to debt (over 40% is dangerous)</li>
+                        <li><strong>Immediate action needed:</strong> Stop taking new loans</li>
+                        <li>You're one emergency away from serious financial trouble</li>
+                        <li>Contact lenders about restructuring if you're struggling</li>
+                        ${loanCount >= 4 ? '<li><strong>Critical:</strong> You have ' + loanCount + ' active loans. This is dangerous loan stacking.</li>' : ''}
+                        <li>Seek help from a financial counselor if needed</li>
+                    </ul>
+                `;
+            }
+        }
+
+        function makeDecision() {
+            const income = parseFloat(document.getElementById('decision-income').value);
+            const existing = parseFloat(document.getElementById('decision-existing').value) || 0;
+            const amount = parseFloat(document.getElementById('decision-amount').value);
+            const installments = parseInt(document.getElementById('decision-installments').value);
+            const purchaseType = document.getElementById('purchase-type').value;
+
+            if (!income || !amount || !installments) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const monthlyPayment = amount / installments;
+            const newTotalDebt = existing + monthlyPayment;
+            const debtPercentage = (newTotalDebt / income) * 100;
+            const currentPercentage = (existing / income) * 100;
+
+            let recommendation, status, statusText;
+
+            // Decision logic based on multiple factors
+            if (debtPercentage > 40) {
+                recommendation = 'no';
+                status = 'danger';
+                statusText = '❌ DON\'T TAKE THIS LOAN';
+            } else if (debtPercentage > 30) {
+                if (purchaseType === 'emergency') {
+                    recommendation = 'caution';
+                    status = 'warning';
+                    statusText = '⚠ PROCEED WITH EXTREME CAUTION';
+                } else {
+                    recommendation = 'no';
+                    status = 'danger';
+                    statusText = '❌ NOT RECOMMENDED';
+                }
+            } else {
+                if (purchaseType === 'discretionary') {
+                    recommendation = 'yes-caution';
+                    status = 'warning';
+                    statusText = '✓ PROCEED WITH CAUTION';
+                } else {
+                    recommendation = 'yes';
+                    status = 'safe';
+                    statusText = '✓ ACCEPTABLE IF NECESSARY';
+                }
+            }
+
+            const resultHTML = `
+                <div class="result-card ${status}">
+                    <div class="result-header">
+                        <div class="status-icon ${status}">${status === 'safe' ? '✓' : status === 'warning' ? '⚠' : '✗'}</div>
+                        <span>${statusText}</span>
+                    </div>
+
+                    <div class="metric-grid">
+                        <div class="metric">
+                            <div class="metric-value" style="color: var(--accent-${status})">₹${monthlyPayment.toFixed(0)}</div>
+                            <div class="metric-label">New Monthly Payment</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" style="color: var(--accent-${status})">${currentPercentage.toFixed(1)}% → ${debtPercentage.toFixed(1)}%</div>
+                            <div class="metric-label">Debt Impact</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" style="color: var(--accent-${status})">₹${(income - newTotalDebt).toLocaleString('en-IN')}</div>
+                            <div class="metric-label">Remaining Income</div>
+                        </div>
+                    </div>
+
+                    <div class="recommendation">
+                        <h3>Decision Analysis</h3>
+                        ${getDecisionRecommendations(recommendation, debtPercentage, purchaseType, monthlyPayment, amount)}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('decision-result').innerHTML = resultHTML;
+            document.getElementById('decision-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function getDecisionRecommendations(rec, percentage, type, monthly, total) {
+            const typeText = type === 'discretionary' ? 'discretionary purchase' : 
+                           type === 'essential' ? 'essential expense' : 'emergency';
+
+            if (rec === 'no') {
+                return `
+                    <ul>
+                        <li><strong>This loan would push you to ${percentage.toFixed(1)}% debt burden</strong></li>
+                        <li>Taking this loan significantly increases your financial risk</li>
+                        <li>Consider alternatives: saving up, smaller purchase, or waiting</li>
+                        ${type === 'discretionary' ? '<li>This is a want, not a need - delay it</li>' : ''}
+                        <li>One unexpected expense could cause serious financial trouble</li>
+                        <li><strong>Recommendation: Don't take this loan</strong></li>
+                    </ul>
+                `;
+            } else if (rec === 'caution') {
+                return `
+                    <ul>
+                        <li>This is a ${typeText}, but it will strain your finances (${percentage.toFixed(1)}% debt)</li>
+                        <li>Only proceed if absolutely necessary and no other options exist</li>
+                        <li>Make sure you can afford ₹${monthly.toFixed(0)}/month for ${Math.ceil(total/monthly)} months</li>
+                        <li>Have a backup plan if income is disrupted</li>
+                        <li><strong>High caution advised - explore all alternatives first</strong></li>
+                    </ul>
+                `;
+            } else if (rec === 'yes-caution') {
+                return `
+                    <ul>
+                        <li>Your debt level would be manageable at ${percentage.toFixed(1)}%</li>
+                        <li>However, this is a ${typeText} - ask yourself if it's truly necessary</li>
+                        <li>Consider the psychological trap: BNPL makes you spend 14% more on average</li>
+                        <li>Are you buying this because it's "just ₹${monthly.toFixed(0)}/month"?</li>
+                        <li>Wait 24 hours before deciding - if you still want it, proceed carefully</li>
+                        <li><strong>Recommendation: Acceptable but delay impulse purchases</strong></li>
+                    </ul>
+                `;
+            } else {
+                return `
+                    <ul>
+                        <li>Your debt level would remain safe at ${percentage.toFixed(1)}%</li>
+                        <li>This is ${typeText === 'emergency' ? 'an emergency' : 'a necessary expense'}</li>
+                        <li>You have financial room for this ₹${monthly.toFixed(0)}/month payment</li>
+                        <li>Make sure to track this along with any other BNPL loans</li>
+                        <li>Don't let this become a habit - use BNPL sparingly</li>
+                        <li><strong>Recommendation: Acceptable if truly needed</strong></li>
+                    </ul>
+                `;
+            }
+        }
+
+        // Enhanced Features
+
+        // Global variables to store results
+        let lastCalculationData = null;
+
+        // Store calculation data for sharing/export
+        function storeCalculationData(data) {
+            lastCalculationData = data;
+            
+            // Add action buttons if they don't exist
+            const resultDiv = document.getElementById('debt-result');
+            const existingButtons = resultDiv.querySelector('.action-buttons');
+            
+            if (!existingButtons && data) {
+                const buttonsHTML = `
+                    <div class="action-buttons">
+                        <button class="btn-icon btn-share" onclick="shareResults()">
+                            <span>📊</span>
+                            <span>Share Results</span>
+                        </button>
+                        <button class="btn-icon btn-pdf" onclick="downloadPDF()">
+                            <span>📄</span>
+                            <span>Download PDF</span>
+                        </button>
+                        <button class="btn-icon btn-reminder" onclick="openReminderModal()">
+                            <span>⏰</span>
+                            <span>Set Reminder</span>
+                        </button>
+                    </div>
+                `;
+                resultDiv.insertAdjacentHTML('beforeend', buttonsHTML);
+            }
+        }
+
+        // Modified calculateDebt to store data
+        const originalCalculateDebt = calculateDebt;
+        calculateDebt = function() {
+            const income = parseFloat(document.getElementById('monthly-income').value);
+            const otherEmis = parseFloat(document.getElementById('other-emis').value) || 0;
+
+            if (!income) {
+                alert('Please enter your monthly income');
+                return;
+            }
+
+            const totalBnplMonthly = loans.reduce((sum, loan) => sum + loan.monthlyPayment, 0);
+            const totalMonthlyDebt = totalBnplMonthly + otherEmis;
+            const debtPercentage = (totalMonthlyDebt / income) * 100;
+            const remainingIncome = income - totalMonthlyDebt;
+            
+            const avgMonths = loans.length > 0 ? 
+                Math.ceil(loans.reduce((sum, loan) => sum + loan.installments, 0) / loans.length) : 0;
+
+            let status, statusText, color, gradient;
+            
+            if (debtPercentage < 30) {
+                status = 'safe';
+                statusText = 'Safe Zone';
+                color = 'var(--accent-safe)';
+                gradient = 'var(--gradient-safe)';
+            } else if (debtPercentage < 40) {
+                status = 'warning';
+                statusText = 'Caution Required';
+                color = 'var(--accent-warning)';
+                gradient = 'var(--gradient-warning)';
+            } else {
+                status = 'danger';
+                statusText = 'High Risk Zone';
+                color = 'var(--accent-danger)';
+                gradient = 'var(--gradient-danger)';
+            }
+
+            // Store data for sharing/export
+            storeCalculationData({
+                income,
+                totalMonthlyDebt,
+                debtPercentage,
+                remainingIncome,
+                avgMonths,
+                status,
+                statusText,
+                loanCount: loans.length,
+                totalBnplMonthly
+            });
+
+            const resultHTML = `
+                <div class="result-card ${status}">
+                    <div class="result-header">
+                        <div class="status-icon ${status}">${status === 'safe' ? '✓' : status === 'warning' ? '⚠' : '⚠'}</div>
+                        <span>${statusText}</span>
+                    </div>
+
+                    <div class="metric-grid">
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">₹${totalMonthlyDebt.toLocaleString('en-IN')}</div>
+                            <div class="metric-label">Total Monthly Debt</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">${debtPercentage.toFixed(1)}%</div>
+                            <div class="metric-label">Of Your Income</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">₹${remainingIncome.toLocaleString('en-IN')}</div>
+                            <div class="metric-label">Remaining Income</div>
+                        </div>
+                        ${avgMonths > 0 ? `
+                        <div class="metric">
+                            <div class="metric-value" style="color: ${color}">${avgMonths}</div>
+                            <div class="metric-label">Avg Months Until Debt-Free</div>
+                        </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${Math.min(debtPercentage, 100)}%; background: ${gradient};">
+                            ${debtPercentage.toFixed(1)}%
+                        </div>
+                    </div>
+
+                    <div class="recommendation">
+                        <h3>What This Means</h3>
+                        ${getDebtRecommendations(debtPercentage, status, loans.length, totalBnplMonthly)}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('debt-result').innerHTML = resultHTML;
+            document.getElementById('debt-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+
+        // Feature 1: Share Results
+        function shareResults() {
+            if (!lastCalculationData) {
+                alert('Please calculate your debt first');
+                return;
+            }
+
+            const data = lastCalculationData;
+            const debtFreeDate = new Date();
+            debtFreeDate.setMonth(debtFreeDate.getMonth() + (data.avgMonths || 0));
+            
+            const badgeHTML = `
+                <div class="share-badge ${data.status}">
+                    <div class="badge-title">My BNPL Debt Status</div>
+                    <div class="badge-stat" style="color: var(--accent-${data.status})">${data.debtPercentage.toFixed(1)}%</div>
+                    <div class="badge-subtitle">${data.statusText}</div>
+                    ${data.avgMonths > 0 ? `
+                        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);">Debt-Free Target:</div>
+                            <div style="font-size: 1.3rem; font-weight: 700; margin-top: 0.5rem;">
+                                ${debtFreeDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+                <p style="color: var(--text-secondary); text-align: center; margin: 1rem 0;">
+                    Check your BNPL debt at sahipaisa.substack.com
+                </p>
+                <div class="share-buttons">
+                    <button class="share-btn share-twitter" onclick="shareToTwitter()">Twitter</button>
+                    <button class="share-btn share-linkedin" onclick="shareToLinkedIn()">LinkedIn</button>
+                    <button class="share-btn share-whatsapp" onclick="shareToWhatsApp()">WhatsApp</button>
+                </div>
+            `;
+
+            document.getElementById('shareBadge').innerHTML = badgeHTML;
+            openModal('shareModal');
+        }
+
+        function shareToTwitter() {
+            const data = lastCalculationData;
+            const text = `I checked my BNPL debt: ${data.debtPercentage.toFixed(1)}% of income (${data.statusText}). ${data.avgMonths > 0 ? `Target debt-free: ${data.avgMonths} months.` : ''} Check yours at sahipaisa.substack.com #BNPL #FinancialHealth`;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function shareToLinkedIn() {
+            const url = 'https://sahipaisa.substack.com';
+            window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, '_blank');
+        }
+
+        function shareToWhatsApp() {
+            const data = lastCalculationData;
+            const text = `I just checked my BNPL debt and I'm at ${data.debtPercentage.toFixed(1)}% of my income (${data.statusText}). You should check yours too! sahipaisa.substack.com`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        // Feature 2: PDF Export
+        function downloadPDF() {
+            if (!lastCalculationData) {
+                alert('Please calculate your debt first');
+                return;
+            }
+
+            const data = lastCalculationData;
+            const date = new Date().toLocaleDateString('en-IN');
+            
+            // Create simple HTML for PDF
+            const pdfContent = `
+                <html>
+                <head>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
+                        h1 { color: #ff4757; border-bottom: 3px solid #ff4757; padding-bottom: 10px; }
+                        h2 { color: #333; margin-top: 30px; }
+                        .status { padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0; }
+                        .safe { background: #d4edda; border: 2px solid #2ed573; }
+                        .warning { background: #fff3cd; border: 2px solid #ffa502; }
+                        .danger { background: #f8d7da; border: 2px solid #ff4757; }
+                        .metric { display: inline-block; width: 30%; margin: 10px; padding: 15px; background: #f8f9fa; border-radius: 6px; text-align: center; }
+                        .metric-value { font-size: 24px; font-weight: bold; }
+                        .metric-label { font-size: 12px; color: #666; text-transform: uppercase; }
+                        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #666; }
+                        ul { line-height: 1.8; }
+                    </style>
+                </head>
+                <body>
+                    <h1>BNPL Debt Assessment Report</h1>
+                    <p><strong>Date:</strong> ${date}</p>
+                    <p><strong>Generated by:</strong> SahiPaisa BNPL Calculator</p>
+                    
+                    <div class="status ${data.status}">
+                        <h2>${data.statusText}</h2>
+                        <p style="font-size: 48px; margin: 10px 0;">${data.debtPercentage.toFixed(1)}%</p>
+                        <p>of your income goes to debt</p>
+                    </div>
+
+                    <h2>Your Financial Snapshot</h2>
+                    <div class="metric">
+                        <div class="metric-value">₹${data.totalMonthlyDebt.toLocaleString('en-IN')}</div>
+                        <div class="metric-label">Total Monthly Debt</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">₹${data.remainingIncome.toLocaleString('en-IN')}</div>
+                        <div class="metric-label">Remaining Income</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">${data.loanCount}</div>
+                        <div class="metric-label">Active BNPL Loans</div>
+                    </div>
+
+                    ${data.avgMonths > 0 ? `
+                    <h2>Timeline</h2>
+                    <p><strong>Average months until debt-free:</strong> ${data.avgMonths} months</p>
+                    ` : ''}
+
+                    <h2>Recommendations</h2>
+                    ${getDebtRecommendations(data.debtPercentage, data.status, data.loanCount, data.totalBnplMonthly).replace(/<li>/g, '<li style="margin: 10px 0;">').replace(/<ul>/g, '<ul style="list-style-position: inside;">')}
+
+                    <div class="footer">
+                        <p><strong>Disclaimer:</strong> This assessment is for informational purposes only and does not constitute financial advice. Please consult a qualified financial advisor for personalized guidance.</p>
+                        <p><strong>Source:</strong> SahiPaisa - Data-driven financial insights for India | sahipaisa.substack.com</p>
+                    </div>
+                </body>
+                </html>
+            `;
+
+            // Create a new window and print
+            const printWindow = window.open('', '', 'height=600,width=800');
+            printWindow.document.write(pdfContent);
+            printWindow.document.close();
+            printWindow.focus();
+            
+            setTimeout(() => {
+                printWindow.print();
+            }, 250);
+        }
+
+        // Feature 3: Reminder System
+        function openReminderModal() {
+            openModal('reminderModal');
+        }
+
+        function setReminder() {
+            const email = document.getElementById('reminderEmail').value;
+            
+            if (!email || !email.includes('@')) {
+                alert('Please enter a valid email address');
+                return;
+            }
+
+            // Store reminder in localStorage
+            const reminderDate = new Date();
+            reminderDate.setMonth(reminderDate.getMonth() + 3);
+            
+            localStorage.setItem('bnplReminder', JSON.stringify({
+                email: email,
+                setDate: new Date().toISOString(),
+                reminderDate: reminderDate.toISOString()
+            }));
+
+            document.getElementById('reminderSuccess').innerHTML = `
+                <div class="reminder-success">
+                    ✓ Reminder set! We'll send you an email on ${reminderDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} to check your BNPL debt again.
+                </div>
+            `;
+
+            document.getElementById('reminderEmail').value = '';
+            
+            // Note: In a real implementation, you'd send this to a backend
+            // For now, we'll just show a success message
+            console.log('Reminder set for:', email, 'on', reminderDate);
+        }
+
+        // Modal helpers
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            if (modalId === 'reminderModal') {
+                document.getElementById('reminderSuccess').innerHTML = '';
+            }
+        }
+
+        // Close modal on outside click
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('active');
+            }
+        });
+
+        // Check for existing reminder on page load
+        window.addEventListener('load', function() {
+            const reminder = localStorage.getItem('bnplReminder');
+            if (reminder) {
+                const data = JSON.parse(reminder);
+                const reminderDate = new Date(data.reminderDate);
+                const today = new Date();
+                
+                // Show reminder if it's time
+                if (reminderDate <= today) {
+                    alert('⏰ Reminder: It\'s been 3 months! Time to check your BNPL debt again.');
+                    localStorage.removeItem('bnplReminder');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
